@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Explorer & Social Share</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Core Style -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Header / Brand -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-database animate-pulse"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>BQ Release Notes</h1>
+                    <p>Google BigQuery Live Feed</p>
+                </div>
+            </div>
+            
+            <div class="action-area">
+                <button id="btn-refresh" class="btn-refresh" title="Refresh Release Notes">
+                    <i class="fa-solid fa-arrows-rotate spinner-icon"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Layout Grid -->
+        <main class="app-main">
+            <!-- Left Panel: Notes feed -->
+            <section class="feed-section">
+                <!-- Search and filter controls -->
+                <div class="controls-card">
+                    <div class="search-wrapper">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" id="search-input" placeholder="Search updates (e.g. Gemini, partition)..." autocomplete="off">
+                        <button id="clear-search" class="clear-search-btn" style="display: none;">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="filter-wrapper">
+                        <span class="filter-label">Filter:</span>
+                        <div class="filter-tags">
+                            <button class="filter-tag active" data-filter="all">All</button>
+                            <button class="filter-tag" data-filter="Feature">Features</button>
+                            <button class="filter-tag" data-filter="Announcement">Announcements</button>
+                            <button class="filter-tag" data-filter="Issue">Issues</button>
+                            <button class="filter-tag" data-filter="Deprecation">Deprecations</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feed list container -->
+                <div class="notes-feed-container">
+                    <!-- Skeleton loaders (visible during fetch) -->
+                    <div id="feed-skeletons" class="skeletons-list">
+                        <div class="skeleton-card">
+                            <div class="skeleton-date"></div>
+                            <div class="skeleton-badge"></div>
+                            <div class="skeleton-title"></div>
+                            <div class="skeleton-text"></div>
+                        </div>
+                        <div class="skeleton-card">
+                            <div class="skeleton-date"></div>
+                            <div class="skeleton-badge"></div>
+                            <div class="skeleton-title"></div>
+                            <div class="skeleton-text"></div>
+                        </div>
+                        <div class="skeleton-card">
+                            <div class="skeleton-date"></div>
+                            <div class="skeleton-badge"></div>
+                            <div class="skeleton-title"></div>
+                            <div class="skeleton-text"></div>
+                        </div>
+                    </div>
+
+                    <!-- Actual notes container -->
+                    <div id="notes-list" class="notes-list" style="display: none;">
+                        <!-- Dynamically populated -->
+                    </div>
+
+                    <!-- Empty state -->
+                    <div id="empty-state" class="empty-state" style="display: none;">
+                        <i class="fa-solid fa-database"></i>
+                        <h3>No release notes match your filters</h3>
+                        <p>Try searching for a different keyword or changing the filter type.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Panel: Selection detail & Tweet Composer -->
+            <section class="detail-section">
+                <!-- Welcome/Instructional view when nothing is selected -->
+                <div id="detail-welcome" class="detail-welcome">
+                    <div class="welcome-content">
+                        <div class="welcome-glow-icon">
+                            <i class="fa-brands fa-x-twitter"></i>
+                        </div>
+                        <h2>Select a Release Note</h2>
+                        <p>Click on any update card on the left to read its details, copy links, or customize and Tweet about it immediately.</p>
+                    </div>
+                </div>
+
+                <!-- Active Detail Card -->
+                <div id="detail-content" class="detail-content" style="display: none;">
+                    <div class="detail-header-card">
+                        <div class="detail-meta">
+                            <span id="detail-date" class="detail-date">June 15, 2026</span>
+                            <span id="detail-badge" class="badge-tag">Feature</span>
+                        </div>
+                        <div class="detail-actions">
+                            <a id="detail-source-link" href="#" target="_blank" class="detail-source-btn" title="Open official documentation">
+                                <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                                <span>Official Doc</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Rendered HTML Content -->
+                    <div class="html-viewer-card">
+                        <div class="viewer-title">Details</div>
+                        <div id="detail-html-body" class="rendered-html-body">
+                            <!-- Raw HTML content here -->
+                        </div>
+                    </div>
+
+                    <!-- Tweet Composer Panel -->
+                    <div class="tweet-composer-card">
+                        <div class="composer-header">
+                            <div class="composer-title-wrapper">
+                                <i class="fa-brands fa-x-twitter"></i>
+                                <h3>Compose Tweet</h3>
+                            </div>
+                            <button id="btn-reset-tweet" class="btn-secondary-icon" title="Reset to original text">
+                                <i class="fa-solid fa-rotate-left"></i>
+                                <span>Reset</span>
+                            </button>
+                        </div>
+                        
+                        <div class="textarea-wrapper">
+                            <textarea id="tweet-textarea" rows="5" placeholder="What's happening?"></textarea>
+                        </div>
+                        
+                        <div class="composer-footer">
+                            <!-- Character Counter and warning -->
+                            <div class="char-counter-wrapper">
+                                <div class="progress-ring-container">
+                                    <svg class="progress-ring" width="24" height="24">
+                                        <circle class="progress-ring__circle-bg" stroke="#1f2937" stroke-width="3" fill="transparent" r="10" cx="12" cy="12" />
+                                        <circle id="progress-circle" class="progress-ring__circle" stroke="#10b981" stroke-width="3" fill="transparent" r="10" cx="12" cy="12" />
+                                    </svg>
+                                    <span id="char-counter" class="char-count">280</span>
+                                </div>
+                                <span id="char-warning-msg" class="char-warning-text" style="display: none;">Exceeds Twitter's 280-char limit</span>
+                            </div>
+
+                            <button id="btn-tweet" class="btn-tweet">
+                                <i class="fa-brands fa-x-twitter"></i>
+                                <span>Tweet Update</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Script File -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
